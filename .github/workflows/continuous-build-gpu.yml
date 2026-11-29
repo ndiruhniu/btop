@@ -55,18 +55,15 @@ jobs:
         run: git clone --depth 1 --branch "${ROCM_SMI_REF}" https://github.com/ROCm/rocm_smi_lib.git lib/rocm_smi_lib
 
       - name: Build
-        # ADDFLAGS is appended to the Makefile flags: libstdc++ and libgcc are linked statically, glibc stays dynamic
-        run: make GPU_SUPPORT=true RSMI_STATIC=true ADDFLAGS="-static-libstdc++ -static-libgcc"
+        run: make GPU_SUPPORT=true RSMI_STATIC=true
 
       - name: Check binary
         run: |
           ./bin/btop --version
-          ldd bin/btop | tee ldd.txt
-          if grep -qE 'libstdc\+\+|libgcc_s' ldd.txt; then
-            echo "::error::libstdc++/libgcc are linked dynamically"
-            exit 1
-          fi
+          ls -l bin/btop
+          ldd bin/btop
           echo "Minimum glibc: $(objdump -T bin/btop | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n 1)"
+          echo "Minimum libstdc++: $(objdump -T bin/btop | grep -oE 'GLIBCXX_[0-9.]+' | sort -Vu | tail -n 1)"
 
       # tar preserves the executable bit, a plain artifact loses it
       - name: Package
